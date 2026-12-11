@@ -16,6 +16,8 @@ Query format per source:
     oecd      OECD dataflow/measure/country        "FINMARK/IRLT/DEU" (see OECD_DATAFLOWS)
     statbank  Statistics Denmark table?filters     "AUS08?OMRÅDE=000&SAESONFAK=9"
     worldbank Pink Sheet column header             "Gold"
+    boj       Bank of Japan price index code       "PRCG20_2500850005"
+    getdeploying GPU slug (on-demand rental price) "nvidia-h100"
     derived   computed from other series           ("fr_10y", "de_10y")
 """
 
@@ -455,6 +457,27 @@ PANELS: list[Panel] = [
           "Råsukker på verdensmarkedet (kontrakt nr. 11), i amerikanske cent pr. pund.",
           (S("sugar", "Sukker", "fred", "PSUGAISAUSDM"),), change="pct",
           group="Landbrug"),
+    # The Bank of Japan requires its API notice, word for word, where users can see it.
+    Panel("memory_chips", "commodities", "Hukommelseschips (importpris, Japan)", "Indeks (2020 = 100)",
+          "Prisindeks for Japans import af hukommelseskredse (DRAM og flash), målt i kontraktvalutaen, så "
+          "yen-kursen ikke tæller med. Det er ikke en DRAM-spotpris. This service uses the API provided by "
+          "the \"Bank of Japan Time-Series Data Search.\" The Bank of Japan does not guarantee the content "
+          "of the service.",
+          (S("memory_jp", "Hukommelseskredse", "boj", "PRCG20_2500850005"),), change="pct",
+          group="Halvledere og compute"),
+    Panel("semiconductor_imports", "commodities", "Halvledere (importpris, USA)", "Indeks (dec. 2005 = 100)",
+          "Prisindeks for USA's import af halvledere og andre elektroniske komponenter. Bredere end "
+          "hukommelseschips alene.",
+          (S("semiconductor_imports", "Halvledere", "fred", "IZ3344"),), change="pct",
+          group="Halvledere og compute"),
+    Panel("gpu_rental", "commodities", "GPU-leje pr. time", "USD pr. GPU-time",
+          "Listepris for at leje én Nvidia-GPU i en time uden binding: medianen på tværs af udbydere. Antallet "
+          "af udbydere skifter, så en del af en ændring kan skyldes et andet udvalg. Data: GetDeploying, GPU "
+          "rental price history, https://getdeploying.com/gpus, CC BY 4.0.",
+          (S("gpu_h100", "H100", "getdeploying", "nvidia-h100"),
+           S("gpu_h200", "H200", "getdeploying", "nvidia-h200"),
+           S("gpu_b200", "B200", "getdeploying", "nvidia-b200")), change="pct",
+          group="Halvledere og compute"),
     Panel("real_oil", "commodities", "Real oliepris (Brent)", "USD/tønde",
           "Brent omregnet til seneste måneds dollar med det amerikanske forbrugerprisindeks, så priser "
           "fra forskellige år kan sammenlignes. Den nominelle pris til sammenligning (månedlige gennemsnit).",

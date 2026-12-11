@@ -179,6 +179,8 @@ const SYNONYMS = {
   boe: ["styringsrente", "storbritannien"], pboc: ["styringsrente", "kina"], rbi: ["styringsrente", "indien"],
   bok: ["styringsrente", "sydkorea"], boc: ["styringsrente", "canada"], riksbank: ["styringsrente", "sverige"],
   nationalbanken: ["styringsrente", "danmark"],
+  dram: ["hukommelseschips"], ram: ["hukommelseschips"], memory: ["hukommelseschips"],
+  chips: ["halvledere", "hukommelseschips"], semiconductor: ["halvledere"], compute: ["gpu"],
   gold: ["guld"], silver: ["solv"], platinum: ["platin"], oil: ["olie"], crude: ["olie"],
   gas: ["naturgas"], lng: ["naturgas"], copper: ["kobber"], aluminum: ["aluminium"], nickel: ["nikkel"],
   zinc: ["zink"], iron: ["jernmalm"], coal: ["kul"], uranium: ["uran"], wheat: ["hvede"],

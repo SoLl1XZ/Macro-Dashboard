@@ -118,7 +118,8 @@ class CommoditiesTest(unittest.TestCase):
 
     def test_groups_come_in_the_agreed_order(self):
         groups = list(dict.fromkeys(panel.group for panel in self.PANELS))
-        self.assertEqual(groups, ["Indeks", "Energi", "Industrimetaller", "Ædelmetaller", "Landbrug", "Analyse"])
+        self.assertEqual(groups, ["Indeks", "Energi", "Industrimetaller", "Ædelmetaller", "Landbrug",
+                                  "Halvledere og compute", "Analyse"])
 
     def test_prices_change_in_percent(self):
         for panel in self.PANELS:

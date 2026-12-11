@@ -33,11 +33,14 @@ DISPLAY_START = "2000-01-01"
 DAILY_HISTORY_YEARS = 2  # older daily data is thinned to one point per week
 OUTPUT_PATH = Path(__file__).parent / "data" / "data.js"
 DATA_JS_PREFIX = "window.MACRO_DATA = "
+# Sources that only publish a short rolling window, so older points are kept from the last run.
+ROLLING_WINDOW_SOURCES = {"getdeploying"}
 SOURCE_NAMES = {
     "fred": "FRED", "ecb": "ECB", "eurostat": "Eurostat", "bis": "BIS",
     "imf_weo": "IMF World Economic Outlook", "imf_cpi": "IMF", "imf_qnea": "IMF", "oecd": "OECD",
     "statbank": "Danmarks Statistik", "mof": "Japans finansministerium",
-    "worldbank": "Verdensbanken (Pink Sheet)", "derived": "Beregnet",
+    "worldbank": "Verdensbanken (Pink Sheet)", "boj": "Bank of Japan",
+    "getdeploying": "GetDeploying (CC BY 4.0)", "derived": "Beregnet",
 }
 SDMX_CSV = "application/vnd.sdmx.data+csv;version=1.0.0"
 # The APIs' bot filters disagree: FRED and the IMF block custom agents, the OECD blocks
@@ -406,6 +409,32 @@ def fetch_pink_sheet(commodities: list[str]) -> Batch:
     return {commodity: prices[commodity] for commodity in commodities if commodity in prices}
 
 
+# Bank of Japan's Corporate Goods Price Index (database PR01), no key needed.
+BOJ_URL = "https://www.stat-search.boj.or.jp/api/v1/getDataCode?format=json&lang=en&db=PR01"
+
+
+def fetch_boj(codes: list[str]) -> Batch:
+    answer = json.loads(http_get(f"{BOJ_URL}&code={','.join(codes)}&startDate={FETCH_START[:4]}01"))
+    if answer.get("STATUS") != 200:
+        raise ValueError(f"Bank of Japan: {answer.get('MESSAGE')}")
+    return {series["SERIES_CODE"]: to_observations(
+                zip(map(str, series["VALUES"]["SURVEY_DATES"]), series["VALUES"]["VALUES"]))
+            for series in answer["RESULTSET"]}
+
+
+# GetDeploying's weekly GPU rental prices (CC BY 4.0): the last 53 weeks only.
+GPU_PRICES_URL = "https://getdeploying.com/dataset/gpu-prices/weekly.csv"
+
+
+def fetch_getdeploying(gpus: list[str]) -> Batch:
+    """On-demand list price per GPU hour: the median across providers, one series per GPU."""
+    rows = [row for row in csv.DictReader(io.StringIO(http_get(GPU_PRICES_URL)))
+            if row["billing_type"] == "ON_DEMAND"]
+    return {gpu: to_observations((row["date"], row["provider_median_price"])
+                                 for row in rows if row["gpu_slug"] == gpu)
+            for gpu in gpus}
+
+
 SINGLE_FETCHERS: dict[str, Callable[[str], list[Observation]]] = {
     "fred": fetch_fred,
     "ecb": fetch_ecb,
@@ -420,6 +449,8 @@ BATCH_FETCHERS: dict[str, Callable[[list[str]], Batch]] = {
     "oecd": fetch_oecd,
     "mof": fetch_mof_jgb,
     "worldbank": fetch_pink_sheet,
+    "boj": fetch_boj,
+    "getdeploying": fetch_getdeploying,
 }
 
 
@@ -570,6 +601,10 @@ def source_url(s: Series) -> str | None:
             return "https://www.mof.go.jp/english/policy/jgbs/reference/interest_rate/index.htm"
         case "worldbank":
             return PINK_SHEET_PAGE
+        case "boj":
+            return "https://www.stat-search.boj.or.jp/index_en.html"
+        case "getdeploying":
+            return "https://getdeploying.com/gpus"
         case _:
             return None  # derived series are computed here, not published anywhere
 
@@ -668,6 +703,21 @@ def load_previous_payload(path: Path) -> dict | None:
         return None
 
 
+def extend_with_previous(all_series: list[Series], observations: dict[str, list[Observation]],
+                         previous: dict | None) -> None:
+    """Put the last run's older points back into series from a rolling-window source.
+
+    A date present in both takes the new value. A failed fetch is left to reuse_previous_data.
+    """
+    if previous is None:
+        return
+    old_data = {s["key"]: s.get("data", []) for panel in previous["panels"] for s in panel["series"] if "key" in s}
+    for s in all_series:
+        if s.source in ROLLING_WINDOW_SOURCES and s.key in observations:
+            merged = {**dict(old_data.get(s.key, [])), **dict(observations[s.key])}
+            observations[s.key] = sorted(merged.items())
+
+
 def reuse_previous_data(payload: dict, previous: dict | None, today: str) -> list[str]:
     """Fill series that failed in this run with their data from the previous run.
 
@@ -718,9 +768,12 @@ def main() -> int:
         print("Nothing could be fetched; keeping the existing data file.", file=sys.stderr)
         return 1
 
+    previous = load_previous_payload(OUTPUT_PATH)
+    if previous is None and OUTPUT_PATH.exists():  # older GPU prices now only exist in git
+        print(f"  FAIL {OUTPUT_PATH.name} is unreadable: rolling-window history is lost", file=sys.stderr)
+    extend_with_previous(all_series, observations, previous)
     processed, errors = apply_transforms(all_series, observations, failures)
     payload = build_payload(PANELS, processed, errors, today)
-    previous = load_previous_payload(OUTPUT_PATH)
     reused = reuse_previous_data(payload, previous, today)
     payload["recessions"] = fetch_recessions(previous)
     payload["events"] = calendar_events(previous, today)

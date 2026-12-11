@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest import mock
 
 import fetch_data
-from fetch_data import (apply_transforms, build_payload, fetch_source, load_previous_payload,
+from fetch_data import (apply_transforms, build_payload, extend_with_previous, fetch_source, load_previous_payload,
                         normalize_period, parse_number, reuse_previous_data, source_url,
                         write_data_js)
 from indicators import Panel, Ref, Series
@@ -395,6 +395,60 @@ class MofJgbTest(unittest.TestCase):
         self.assertEqual(batch["10Y"], [("1999-12-30", 1.7), ("2026-09-30", 3.06), ("2026-10-01", 3.092)])
         self.assertNotIn("7Y", batch)  # unknown maturity: left out, so fetch_source reports it
         self.assertTrue(all(call.kwargs["errors"] == "replace" for call in http_get.call_args_list))
+
+
+class FetchBojTest(unittest.TestCase):
+    def test_months_become_dates_and_missing_values_are_dropped(self):
+        answer = {"STATUS": 200, "RESULTSET": [{"SERIES_CODE": "PR1", "VALUES": {
+            "SURVEY_DATES": [202609, 202610], "VALUES": [None, 472.2]}}]}
+        with mock.patch.object(fetch_data, "http_get", return_value=json.dumps(answer)):
+            self.assertEqual(fetch_data.fetch_boj(["PR1"]), {"PR1": [("2026-10-01", 472.2)]})
+
+    def test_error_status_fails_the_series(self):
+        answer = {"STATUS": 400, "MESSAGE": "bad code"}
+        with mock.patch.object(fetch_data, "http_get", return_value=json.dumps(answer)):
+            batch, errors = fetch_source("boj", ["PR1"])
+        self.assertEqual(batch, {})
+        self.assertIn("bad code", errors["PR1"])
+
+
+class FetchGetDeployingTest(unittest.TestCase):
+    CSV = ("gpu_slug,date,billing_type,provider_median_price\n"
+           "nvidia-h100,2026-12-07,ON_DEMAND,3.81\n"
+           "nvidia-h100,2026-12-07,SPOT,2.00\n"
+           "nvidia-a100,2026-12-07,ON_DEMAND,1.95\n")
+
+    def test_only_on_demand_prices_of_the_asked_gpu(self):
+        with mock.patch.object(fetch_data, "http_get", return_value=self.CSV):
+            batch = fetch_data.fetch_getdeploying(["nvidia-h100"])
+        self.assertEqual(batch, {"nvidia-h100": [("2026-12-07", 3.81)]})
+
+    def test_unknown_gpu_is_reported(self):
+        with mock.patch.object(fetch_data, "http_get", return_value=self.CSV):
+            _, errors = fetch_source("getdeploying", ["nvidia-h999"])
+        self.assertIn("nvidia-h999", errors)
+
+
+class ExtendWithPreviousTest(unittest.TestCase):
+    PREVIOUS = {"panels": [{"series": [
+        {"key": "gpu", "data": [["2025-01-06", 2.5], ["2025-01-13", 2.6]]},
+        {"key": "rate", "data": [["2025-01-06", 1.0]]},
+        {"ref": "gpu"},
+    ]}]}
+    SERIES = [Series("gpu", "GPU", "getdeploying", "nvidia-h100"), Series("rate", "R", "fred", "DGS10")]
+
+    def test_old_points_are_kept_and_new_values_win(self):
+        observations = {"gpu": [("2025-01-13", 2.7), ("2025-01-20", 2.8)], "rate": [("2025-01-20", 4.0)]}
+        extend_with_previous(self.SERIES, observations, self.PREVIOUS)
+        self.assertEqual(observations["gpu"], [("2025-01-06", 2.5), ("2025-01-13", 2.7), ("2025-01-20", 2.8)])
+        self.assertEqual(observations["rate"], [("2025-01-20", 4.0)])  # full history: never merged
+
+    def test_failed_series_and_first_run_are_left_alone(self):
+        observations: dict = {}
+        extend_with_previous(self.SERIES, observations, self.PREVIOUS)
+        self.assertEqual(observations, {})
+        extend_with_previous(self.SERIES, observations, None)
+        self.assertEqual(observations, {})
 
 
 class FetchRecessionsTest(unittest.TestCase):
