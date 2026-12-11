@@ -94,6 +94,21 @@ jobs:
             git push
           fi
 
+      # Publish only what the page needs, not the Python code and tests.
+      - name: Collect site files
+        if: github.ref == 'refs/heads/main'
+        run: |
+          mkdir _site
+          cp index.html lib.js app.js style.css favicon.svg _site/
+          cp -r data _site/
+
+      # Uploaded here, not in the deploy job: GitHub's artifact list can lag behind an upload,
+      # and a deploy in the same second found no artifact. The job switch gives it time.
+      - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: _site
+
       # The same for the run itself (a failing test, fetch or stress test): an issue while it
       # fails, closed by the next run that gets this far. Only on main, and never blocking the deploy.
       - name: Close the failed-run issue
@@ -126,22 +141,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: main # includes the data commit made by the update job
-
-      # Publish only what the page needs, not the Python code and tests.
-      - name: Collect site files
-        run: |
-          mkdir _site
-          cp index.html lib.js app.js style.css favicon.svg _site/
-          cp -r data _site/
-
       - uses: actions/configure-pages@v6
-
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: _site
 
       - id: deployment
         uses: actions/deploy-pages@v5
