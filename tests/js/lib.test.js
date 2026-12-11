@@ -7,6 +7,14 @@ const lib = require("../../lib.js");
 
 const TABS = ["signals", "global", "japan", "europe", "compare"];
 
+test("index: 100 at the first point inside the window", () => {
+  const points = [{ x: 1, y: 40 }, { x: 2, y: 50 }, { x: 3, y: 60 }];
+  assert.deepEqual(lib.indexFrom(points).map(p => p.y), [100, 125, 150]);
+  assert.deepEqual(lib.indexFrom(points, 1.5).map(p => p.y), [80, 100, 120]);
+  assert.equal(lib.indexFrom(points, 9).at(-1).y, 100); // window after the data
+  assert.deepEqual(lib.indexFrom([], 1), []);
+});
+
 test("range: whole years 1-100 or 0 (Maks); anything else gives the default", () => {
   assert.equal(lib.parseRange("7"), 7);
   assert.equal(lib.parseRange("0"), 0);

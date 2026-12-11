@@ -380,7 +380,7 @@ function renderCard(panel) {
   const hasData = panel.series.some(series => series.data.length > 0);
   const head = el("header", "card-head");
   const tools = el("div", "card-tools");
-  tools.append(el("span", "card-unit", panel.unit));
+  tools.append(el("span", "card-unit", chartUnit(panel)));
   if (hasData) tools.append(renderExpandButton(panel));
   head.append(el("h3", "card-title", panel.title), tools);
   card.append(head, el("p", "card-desc", panel.description), renderHeadline(panel));
@@ -436,8 +436,16 @@ function rangeStart(years) {
 function panelRangeStart(panel) {
   const start = rangeStart(rangeYears);
   const latest = dataSpan(panel).max; // -Infinity without data: the period stays as it is
-  return start === undefined || latest >= start || latest === -Infinity
+  const from = start === undefined || latest >= start || latest === -Infinity
     ? start : start - (Date.parse(DATA.generatedAt) - latest);
+  if (from === undefined || !panel.indexed) return from;
+  // An index needs two points; yearly data would otherwise be a lone 100.
+  const secondLast = panel.series.map(series => series.data.at(-2)?.[0]).filter(Boolean).sort().at(-1);
+  return secondLast ? Math.min(from, Date.parse(secondLast)) : from;
+}
+
+function chartUnit(panel) {
+  return panel.indexed ? "Indeks, første viste år = 100" : panel.unit;
 }
 
 function timeUnit(years) {
@@ -593,11 +601,13 @@ function buildDatasets(panel) {
     // on the Compare tab each country keeps its colour (colorIndex) even when one has no data.
     const color = cssVar(`--series-${(series.colorIndex ?? index + (panel.colorOffset ?? 0)) + 1}`);
     const forecastStart = series.forecastFrom ? Date.parse(series.forecastFrom) : null;
+    const points = series.data.map(([date, value]) => ({ x: Date.parse(date), y: value }));
     return {
       label: series.label,
+      rawPoints: panel.indexed ? points : undefined,
       frequency: series.frequency, // our own fields, read by the tooltip
       forecastFrom: series.forecastFrom,
-      data: series.data.map(([date, value]) => ({ x: Date.parse(date), y: value })),
+      data: panel.indexed ? indexFrom(points, panel.xMin ?? panelRangeStart(panel)) : points,
       borderColor: color,
       backgroundColor: color,
       borderWidth: 2,
@@ -848,7 +858,8 @@ function renderHeatTile(panel) {
 // The tiles of one section, or null if it owns no headline series (an overview that only
 // refers to its countries' series).
 function heatBlock(section, heading) {
-  const tiles = DATA.panels.filter(panel => panel.section === section.id && ownsHeadline(panel))
+  const tiles = DATA.panels.filter(panel => panel.section === section.id && ownsHeadline(panel)
+    && !panel.indexed) // a trending level is always far from its 10-year average
     .map(renderHeatTile);
   if (tiles.length === 0) return null;
   const block = el("div", "heat-section");
@@ -1138,6 +1149,7 @@ function compareParameterPanel(parameter, chosen) {
   return {
     id: `cmp-${parameter.slug}`, section: COMPARE_TAB.id, title: parameter.title, unit, note,
     description: "", decimals: model.decimals, change: model.change, referenceLines: [], series, xMax,
+    indexed: model.indexed,
   };
 }
 
@@ -1201,7 +1213,7 @@ function renderCompareChartCard(panel) {
   card.id = `panel-${panel.id}`;
   const head = el("header", "card-head");
   const tools = el("div", "card-tools");
-  tools.append(el("span", "card-unit", panel.note ? `${panel.unit}, ${panel.note}` : panel.unit),
+  tools.append(el("span", "card-unit", panel.note ? `${panel.unit}, ${panel.note}` : chartUnit(panel)),
                renderExpandButton(panel));
   head.append(el("h3", "card-title", panel.title), tools);
   const slot = renderChartSlot(panel);
@@ -1469,11 +1481,14 @@ function fullscreenHash(view) {
 
 // Shows the same window in every chart of the dialog (a split panel has several) and keeps
 // it in the URL. replaceState: a zoom is not a step the back button should undo.
-// The source (a chart being zoomed, or "slider") already shows the window.
+// The source (a chart being zoomed, or "slider") already shows the window, but an indexed
+// chart still has to move its 100 to the new left edge.
 function setDialogWindow(view, source = null) {
   const panel = findPanel(dialogPanelId);
   for (const chart of dialogCharts) {
-    if (chart !== source) showWindow(chart, view ?? chart.defaultWindow);
+    if (chart !== source || chart.data.datasets.some(dataset => dataset.rawPoints)) {
+      showWindow(chart, view ?? chart.defaultWindow);
+    }
   }
   if (source !== "slider") dialogSlider?.update(view ?? defaultWindow(panel));
   syncCardWindow(panel, view); // the card behind follows, slider included
@@ -1506,7 +1521,7 @@ function renderPanelDialogContent(panel) {
   const reset = el("button", "text-button", "Nulstil zoom");
   reset.type = "button";
   reset.addEventListener("click", () => setDialogWindow(null));
-  toolbar.append(reset, el("span", "card-unit", panel.unit),
+  toolbar.append(reset, el("span", "card-unit", chartUnit(panel)),
                  el("span", "panel-dialog-hint", "Scroll eller knib for at zoome, træk for at flytte"));
 
   dialogSlider = renderRangeSlider(panel, view => setDialogWindow(view, "slider"));
@@ -1619,6 +1634,9 @@ function withWindow(part) {
 function showWindow(chart, view) {
   chart.options.scales.x.min = view.min;
   chart.options.scales.x.max = view.max;
+  for (const dataset of chart.data.datasets) {
+    if (dataset.rawPoints) dataset.data = indexFrom(dataset.rawPoints, view.min);
+  }
   chart.update("none");
 }
 

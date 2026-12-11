@@ -86,6 +86,7 @@ const COMPARE_PARAMETERS = [
   { slug: "tillid", title: "Forbruger- og erhvervstillid" },
   { slug: "statsgaeld", title: "Statsgæld" },
   { slug: "betalingsbalance", title: "Betalingsbalance" },
+  { slug: "produktivitet", title: "Produktivitet" },
 ];
 
 const DEFAULT_COMPARE = {
@@ -236,11 +237,18 @@ function search(query, documents, limit = 12) {
   return hits.slice(0, limit).map(hit => hit.document);
 }
 
+// Chart points ({x, y}, sorted) as an index: 100 at the first point from `min` on, so the left
+// edge of the visible window is always 100. Without such a point the latest one is the base.
+function indexFrom(points, min = -Infinity) {
+  const base = (points.find(point => point.x >= min) ?? points.at(-1))?.y;
+  return base > 0 ? points.map(point => ({ x: point.x, y: point.y / base * 100 })) : points;
+}
+
 if (typeof module === "object" && module.exports) {
   module.exports = {
     DEFAULT_RANGE_YEARS, MAX_RANGE_YEARS, PRESET_RANGES, isValidRange, parseRange, parseMonth,
     parseList, parseHashState, buildHash, MAX_COMPARE_COUNTRIES, CORE_GROUP, COMPARE_PARAMETERS,
     DEFAULT_COMPARE, parseCompareSelection, normalizeText, tokenize, editDistance, wordScore,
-    SYNONYMS, search,
+    SYNONYMS, search, indexFrom,
   };
 }

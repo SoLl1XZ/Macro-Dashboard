@@ -79,7 +79,7 @@ SECTIONS: list[Section] = [
 CORE_GROUP = "Kernetal"
 CORE_TITLES = ("Styringsrente", "Statsrenter", "Rentekurve", "Inflation", "Ledighed",
                "BNP-vækst (kvartal)", "BNP-vækst inkl. IMF-prognose", "Valuta",
-               "Forbruger- og erhvervstillid", "Statsgæld", "Betalingsbalance")
+               "Forbruger- og erhvervstillid", "Statsgæld", "Betalingsbalance", "Produktivitet")
 
 
 def extras_group(country: str) -> str:
@@ -136,6 +136,8 @@ class Panel:
     # that is comparable across countries (e.g. Denmark's harmonised unemployment rather
     # than its registered one, which the tab shows first).
     comparable: str | None = None
+    # The chart shows the series as an index, 100 at the left edge of what is visible.
+    indexed: bool = False
 
 
 # Euro area recessions as (peak quarter, trough quarter) from the CEPR-EABCN Business Cycle
@@ -1621,3 +1623,30 @@ PANELS: list[Panel] = [
     debt_panel("india", "in_debt", "IND"),
     current_account_panel("india", "in_ca", "IND"),
 ]
+
+
+# Countries with OECD's GDP per hour in PPP dollars (checked 2026-12-11). The others get no panel.
+PRODUCTIVITY_CODES = {
+    "us": "USA", "canada": "CAN", "mexico": "MEX", "chile": "CHL", "uk": "GBR", "germany": "DEU",
+    "france": "FRA", "denmark": "DNK", "norway": "NOR", "sweden": "SWE", "portugal": "PRT",
+    "spain": "ESP", "italy": "ITA", "greece": "GRC", "poland": "POL", "switzerland": "CHE",
+    "turkey": "TUR", "japan": "JPN", "korea": "KOR",
+}
+
+
+def add_productivity_panels() -> None:
+    """Put each country's productivity panel last among its core panels."""
+    for section, code in PRODUCTIVITY_CODES.items():
+        last_core = max(i for i, panel in enumerate(PANELS)
+                        if panel.section == section and panel.group == CORE_GROUP)
+        note = " OECD's tal for Tyrkiet slutter i 2021." if section == "turkey" else ""
+        PANELS.insert(last_core + 1, Panel(
+            f"{section}_productivity", section, "Produktivitet", "USD pr. time",
+            "BNP pr. arbejdstime (OECD), faste priser og købekraftskorrigeret. Grafen viser indeks "
+            "med 100 i det første viste år; tallet øverst er niveauet." + note,
+            # Dated 1 January, and a year stays the newest until well into the second year after.
+            (S(f"{section}_gdp_per_hour", "BNP pr. time", "oecd", f"PDB/GDPHRS/{code}", max_age_days=900),),
+            change="pct", decimals=1, group=CORE_GROUP, indexed=True))
+
+
+add_productivity_panels()

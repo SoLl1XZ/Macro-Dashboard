@@ -300,6 +300,13 @@ class FetchOecdTest(unittest.TestCase):
         self.assertIn("DSD_STES@DF_FINMARK,4.0/USA.M.SHARE.IX.....?", http_get.call_args.args[0])
         self.assertEqual(batch["FINMARK/SHARE/USA"], [("2026-09-01", 226.1)])
 
+    def test_productivity_is_annual_in_constant_ppp_dollars(self):
+        answer = "DATAFLOW,REF_AREA,TIME_PERIOD,OBS_VALUE\nx,DNK,2025,96.2\nx,DNK,2024,93.5\n"
+        with mock.patch.object(fetch_data, "http_get", return_value=answer) as http_get:
+            batch = fetch_data.fetch_oecd(["PDB/GDPHRS/DNK"])
+        self.assertIn("DSD_PDB@DF_PDB,/DNK.A.GDPHRS._T.USD_PPP_H.LR.N._Z.PPP?", http_get.call_args.args[0])
+        self.assertEqual([value for _, value in batch["PDB/GDPHRS/DNK"]], [93.5, 96.2])
+
     def test_country_missing_from_the_answer_gets_no_observations(self):
         with mock.patch.object(fetch_data, "http_get", return_value=self.CONFIDENCE):
             batch = fetch_data.fetch_oecd(["CLI/CCICP/DEU", "CLI/CCICP/NOR"])

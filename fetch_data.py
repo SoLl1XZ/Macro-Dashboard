@@ -249,6 +249,8 @@ OECD_DATAFLOWS = {
     "PRICES": ("OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL,1.0", "{countries}.M.N.CPI.PA.{measure}.N.GY"),
     "QNA": ("OECD.SDD.NAD,DSD_NAMAIN1@DF_QNA_EXPENDITURE_GROWTH_G20,1.1",
             "Q.Y.{countries}.S1.S1.B1GQ._Z._Z._Z.PC.L.{measure}.T0102"),
+    # Annual GDP per hour worked in constant PPP dollars, so levels compare across countries.
+    "PDB": ("OECD.SDD.TPS,DSD_PDB@DF_PDB,", "{countries}.A.{measure}._T.USD_PPP_H.LR.N._Z.PPP"),
 }
 
 # The unit is part of FINMARK's key: the rates are in percent per annum, share prices an index.
@@ -652,6 +654,7 @@ def build_payload(panels: list[Panel], processed: dict[str, list[Observation]],
                 "referenceLines": [{"value": value, "label": label} for value, label in panel.reference_lines],
                 "split": panel.split,
                 "comparable": panel.comparable,
+                "indexed": panel.indexed,
                 # A reference is only a pointer; the page fills in the owner's data.
                 "series": [series_payload(s, panel, processed, errors, today) if isinstance(s, Series)
                            else {"ref": s.key, "label": s.label}

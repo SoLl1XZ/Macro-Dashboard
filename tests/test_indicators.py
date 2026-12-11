@@ -159,6 +159,16 @@ class CompareParametersTest(unittest.TestCase):
         self.assertIn(f'const CORE_GROUP = "{CORE_GROUP}";', lib)
 
 
+class ProductivityTest(unittest.TestCase):
+    def test_nineteen_countries_have_an_indexed_oecd_panel(self):
+        panels = [panel for panel in PANELS if panel.title == "Produktivitet"]
+        self.assertEqual(len(panels), 19)
+        for panel in panels:
+            self.assertTrue(panel.indexed, panel.id)
+            self.assertTrue(panel.series[0].query.startswith("PDB/GDPHRS/"), panel.id)
+            self.assertEqual(panel.series[0].max_age_days, 900, panel.id)
+
+
 class CorePanelsTest(unittest.TestCase):
     def country_panels(self):
         for section in SECTIONS:
