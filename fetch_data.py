@@ -37,7 +37,7 @@ DATA_JS_PREFIX = "window.MACRO_DATA = "
 ROLLING_WINDOW_SOURCES = {"getdeploying"}
 SOURCE_NAMES = {
     "fred": "FRED", "ecb": "ECB", "eurostat": "Eurostat", "bis": "BIS",
-    "imf_weo": "IMF World Economic Outlook", "imf_cpi": "IMF", "imf_qnea": "IMF", "oecd": "OECD",
+    "imf_weo": "IMF World Economic Outlook", "imf_cpi": "IMF", "imf_qnea": "IMF", "imf_money": "IMF", "oecd": "OECD",
     "statbank": "Danmarks Statistik", "mof": "Japans finansministerium",
     "worldbank": "Verdensbanken (Pink Sheet)", "boj": "Bank of Japan",
     "getdeploying": "GetDeploying (CC BY 4.0)", "derived": "Beregnet",
@@ -231,6 +231,14 @@ def fetch_imf_qnea(countries: list[str]) -> Batch:
     return group_sdmx_rows(http_get(url, accept=SDMX_CSV), "COUNTRY")
 
 
+def fetch_imf_money(countries: list[str]) -> Batch:
+    # Broad money in domestic currency; the "yoy" transform turns it into growth.
+    url = ("https://api.imf.org/external/sdmx/2.1/data/IMF.STA,MFS_MA/"
+           f"{'+'.join(countries)}.BM_MAI.XDC.M"
+           f"?startPeriod={FETCH_START[:7]}&detail=dataonly")
+    return group_sdmx_rows(http_get(url, accept=SDMX_CSV), "COUNTRY")
+
+
 class PartialBatch(Exception):
     """Raised by a batch fetcher when some of its requests failed and others worked."""
 
@@ -251,6 +259,9 @@ OECD_DATAFLOWS = {
             "Q.Y.{countries}.S1.S1.B1GQ._Z._Z._Z.PC.L.{measure}.T0102"),
     # Annual GDP per hour worked in constant PPP dollars, so levels compare across countries.
     "PDB": ("OECD.SDD.TPS,DSD_PDB@DF_PDB,", "{countries}.A.{measure}._T.USD_PPP_H.LR.N._Z.PPP"),
+    # Broad money as each country defines it, a level in domestic currency, not seasonally
+    # adjusted ("yoy" makes it growth). Tested 2026-12-18.
+    "MONAGG": ("OECD.SDD.STES,DSD_STES@DF_MONAGG,4.0", "{countries}.M.{measure}.XDC._Z.N._Z._Z.N"),
 }
 
 # The unit is part of FINMARK's key: the rates are in percent per annum, share prices an index.
@@ -448,6 +459,7 @@ BATCH_FETCHERS: dict[str, Callable[[list[str]], Batch]] = {
     "imf_weo": fetch_imf_weo,
     "imf_cpi": fetch_imf_cpi,
     "imf_qnea": fetch_imf_qnea,
+    "imf_money": fetch_imf_money,
     "oecd": fetch_oecd,
     "mof": fetch_mof_jgb,
     "worldbank": fetch_pink_sheet,
@@ -593,6 +605,8 @@ def source_url(s: Series) -> str | None:
             return "https://data.imf.org/en/datasets/IMF.STA:CPI"
         case "imf_qnea":
             return "https://data.imf.org/en/datasets/IMF.STA:QNEA"
+        case "imf_money":
+            return "https://data.imf.org/en/datasets/IMF.STA:MFS_MA"
         case "oecd":
             agency, flow, _ = OECD_DATAFLOWS[s.query.split("/")[0]][0].split(",")
             return ("https://data-explorer.oecd.org/vis?df[ds]=dsDisseminateFinalDMZ"

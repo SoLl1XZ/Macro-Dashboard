@@ -178,3 +178,13 @@ test("search: the new countries in English", () => {
   assert.deepEqual(foundMore("turkey"), ["Tyrkiet › Inflation"]);
   assert.deepEqual(foundMore("mexico"), ["Mexico › Inflation"]);
 });
+
+test("search: M2, M3 and money find the money supply panels", () => {
+  const documents = [
+    { name: "USA › Pengemængde", words: lib.tokenize("USA Nordamerika Kernetal Pengemængde"), order: 1 },
+    { name: "USA › Inflation", words: lib.tokenize("USA Nordamerika Kernetal Inflation CPI"), order: 2 },
+  ];
+  for (const query of ["m2", "M3", "money", "money supply usa"]) {
+    assert.deepEqual(lib.search(query, documents).map(document => document.name), ["USA › Pengemængde"], query);
+  }
+});
