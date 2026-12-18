@@ -307,6 +307,14 @@ class FetchOecdTest(unittest.TestCase):
         self.assertIn("DSD_PDB@DF_PDB,/DNK.A.GDPHRS._T.USD_PPP_H.LR.N._Z.PPP?", http_get.call_args.args[0])
         self.assertEqual([value for _, value in batch["PDB/GDPHRS/DNK"]], [93.5, 96.2])
 
+    def test_broad_money_is_the_unadjusted_level_in_local_currency(self):
+        # Level in domestic currency, not seasonally adjusted: the "yoy" transform makes it growth.
+        answer = "DATAFLOW,REF_AREA,TIME_PERIOD,OBS_VALUE\nx,USA,2026-10,23459700\nx,GBR,2026-10,3840957\n"
+        with mock.patch.object(fetch_data, "http_get", return_value=answer) as http_get:
+            batch = fetch_data.fetch_oecd(["MONAGG/MABM/USA", "MONAGG/MABM/GBR"])
+        self.assertIn("DSD_STES@DF_MONAGG,4.0/USA+GBR.M.MABM.XDC._Z.N._Z._Z.N?", http_get.call_args.args[0])
+        self.assertEqual(batch["MONAGG/MABM/GBR"], [("2026-10-01", 3840957.0)])
+
     def test_country_missing_from_the_answer_gets_no_observations(self):
         with mock.patch.object(fetch_data, "http_get", return_value=self.CONFIDENCE):
             batch = fetch_data.fetch_oecd(["CLI/CCICP/DEU", "CLI/CCICP/NOR"])
@@ -333,6 +341,16 @@ class FetchImfQneaTest(unittest.TestCase):
             batch = fetch_data.fetch_imf_qnea(["MYS"])
         self.assertIn("/IMF.STA,QNEA/MYS.B1GQ.Q.NSA.XDC.Q?", http_get.call_args.args[0])
         self.assertEqual(batch["MYS"], [("2025-10-01", 470000.0), ("2026-01-01", 480000.0)])
+
+
+class FetchImfMoneyTest(unittest.TestCase):
+    def test_broad_money_per_country(self):
+        answer = ("DATAFLOW,COUNTRY,INDICATOR,UNIT,FREQUENCY,TIME_PERIOD,OBS_VALUE\n"
+                  "x,MYS,BM_MAI,XDC,M,2026-M08,2478359773051.9\nx,MYS,BM_MAI,XDC,M,2026-M07,2470000000000\n")
+        with mock.patch.object(fetch_data, "http_get", return_value=answer) as http_get:
+            batch = fetch_data.fetch_imf_money(["MYS"])
+        self.assertIn("/IMF.STA,MFS_MA/MYS.BM_MAI.XDC.M?", http_get.call_args.args[0])
+        self.assertEqual(batch["MYS"], [("2026-07-01", 2470000000000.0), ("2026-08-01", 2478359773051.9)])
 
 
 class PinkSheetTest(unittest.TestCase):

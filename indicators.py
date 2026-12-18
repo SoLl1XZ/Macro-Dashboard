@@ -13,6 +13,7 @@ Query format per source:
     imf_weo   IMF DataMapper indicator/country     "NGDP_RPCH/WEOWORLD"
     imf_cpi   IMF CPI year-over-year, country      "JPN"
     imf_qnea  IMF quarterly real GDP, country      "MYS"
+    imf_money IMF broad money (level), country     "MYS"
     oecd      OECD dataflow/measure/country        "FINMARK/IRLT/DEU" (see OECD_DATAFLOWS)
     statbank  Statistics Denmark table?filters     "AUS08?OMRÅDE=000&SAESONFAK=9"
     worldbank Pink Sheet column header             "Gold"
