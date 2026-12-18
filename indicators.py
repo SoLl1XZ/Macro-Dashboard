@@ -524,6 +524,9 @@ PANELS: list[Panel] = [
     Panel("na_gdp", "north-america", "BNP-vækst (kvartal)", "% år/år",
           "Real BNP sammenlignet med samme kvartal året før.",
           (R("us_gdp_yoy", "USA"), R("ca_gdp_q", "Canada"), R("mx_gdp_q", "Mexico"))),
+    Panel("na_money", "north-america", "Pengemængde", "% år/år",
+          "Vækst i den brede pengemængde, som hvert land selv måler den (OECD).",
+          (R("us_money", "USA"), R("canada_money", "Canada"), R("mexico_money", "Mexico"))),
 
     # --------------------------------------------------------------------- USA
     Panel("us_fed", "us", "Styringsrente", "%",
@@ -699,6 +702,10 @@ PANELS: list[Panel] = [
           "Offentlig bruttogæld (IMF). Indeværende og kommende år er prognoser.",
           (R("br_debt", "Brasilien"), R("ar_debt", "Argentina"), R("pe_debt", "Peru"),
            R("cl_debt", "Chile"))),
+    Panel("sa_money", "south-america", "Pengemængde", "% år/år",
+          "Vækst i den brede pengemængde, som hvert land selv måler den (OECD). Argentina og Peru "
+          "findes ikke i vores kilder.",
+          (R("brazil_money", "Brasilien"), R("chile_money", "Chile"))),
 
     # --------------------------------------------------------------- BRASILIEN
     Panel("br_policy", "brazil", "Styringsrente", "%",
@@ -931,6 +938,14 @@ PANELS: list[Panel] = [
            R("dk_debt", "Danmark"), R("no_debt", "Norge"), R("se_debt", "Sverige"),
            R("pt_debt", "Portugal"), R("es_debt", "Spanien"),
            R("it_debt", "Italien"), R("gr_debt", "Grækenland"), R("pl_debt", "Polen"), R("ch_debt", "Schweiz")),
+          group="Lande"),
+    Panel("eu_country_money", "europe", "Pengemængde", "% år/år",
+          "Vækst i den brede pengemængde, som hvert land selv måler den (OECD). Eurolandene deler én "
+          "pengemængde og vises som euroområdets M3 (ECB). Tyrkiet vises på sin egen fane, fordi væksten "
+          "dér er langt højere.",
+          (R("uk_money", "Storbritannien"), R("ea_m3", "Euroområdet"), R("denmark_money", "Danmark"),
+           R("norway_money", "Norge"), R("sweden_money", "Sverige"), R("poland_money", "Polen"),
+           R("switzerland_money", "Schweiz")),
           group="Lande"),
 
     # ---------------------------------------------------------- STORBRITANNIEN
@@ -1374,6 +1389,11 @@ PANELS: list[Panel] = [
           "Offentlig bruttogæld (IMF). Indeværende og kommende år er prognoser.",
           (R("cn_debt", "Kina"), R("jp_debt", "Japan"), R("kr_debt", "Sydkorea"), R("th_debt", "Thailand"),
            R("vn_debt", "Vietnam"), R("id_debt", "Indonesien"), R("my_debt", "Malaysia"), R("in_debt", "Indien"))),
+    Panel("asia_money", "asia", "Pengemængde", "% år/år",
+          "Vækst i den brede pengemængde, som hvert land selv måler den (OECD; Malaysia fra IMF, ca. fire "
+          "måneder forsinket). Thailand og Vietnam findes ikke i vores kilder.",
+          (R("china_money", "Kina"), R("japan_money", "Japan"), R("korea_money", "Sydkorea"),
+           R("indonesia_money", "Indonesien"), R("malaysia_money", "Malaysia"), R("india_money", "Indien"))),
 
     # -------------------------------------------------------------------- KINA
     Panel("cn_lpr", "china", "Styringsrente", "%",

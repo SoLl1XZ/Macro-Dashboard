@@ -175,8 +175,11 @@ class MoneySupplyTest(unittest.TestCase):
             "denmark": "DNK", "norway": "NOR", "sweden": "SWE", "poland": "POL", "switzerland": "CHE",
             "turkey": "TUR", "china": "CHN", "japan": "JPN", "korea": "KOR", "indonesia": "IDN", "india": "IND"}
 
+    COUNTRIES = {section.id for section in SECTIONS if section.region is not None}
+
     def panels(self):
-        return {panel.section: panel for panel in PANELS if panel.title == "Pengemængde"}
+        return {panel.section: panel for panel in PANELS
+                if panel.title == "Pengemængde" and panel.section in self.COUNTRIES}
 
     def test_every_country_with_a_live_source_has_a_panel(self):
         self.assertEqual(set(self.panels()), self.EURO | set(self.OECD) | {"malaysia"})
@@ -192,6 +195,20 @@ class MoneySupplyTest(unittest.TestCase):
             (series,) = self.panels()[section].series
             self.assertEqual((series.key, series.source, series.query, series.transform, series.max_age_days),
                              (f"{section}_money", "oecd", f"MONAGG/MABM/{code}", "yoy", 150), section)
+
+    def test_region_overviews_show_the_countries_with_data(self):
+        overviews = {panel.section: [ref.key for ref in panel.series]
+                     for panel in PANELS if panel.title == "Pengemængde" and panel.section in
+                     {"north-america", "south-america", "europe", "asia"}}
+        self.assertEqual(overviews, {
+            "north-america": ["us_money", "canada_money", "mexico_money"],
+            "south-america": ["brazil_money", "chile_money"],
+            # One euro area line instead of six identical ones; Turkey (~30 %) would flatten the rest.
+            "europe": ["uk_money", "ea_m3", "denmark_money", "norway_money", "sweden_money",
+                       "poland_money", "switzerland_money"],
+            "asia": ["china_money", "japan_money", "korea_money", "indonesia_money", "malaysia_money",
+                     "india_money"],
+        })
 
     def test_malaysia_comes_from_the_imf(self):
         (series,) = self.panels()["malaysia"].series
