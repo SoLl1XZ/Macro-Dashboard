@@ -169,6 +169,36 @@ class ProductivityTest(unittest.TestCase):
             self.assertEqual(panel.series[0].max_age_days, 900, panel.id)
 
 
+class MoneySupplyTest(unittest.TestCase):
+    EURO = {"germany", "france", "portugal", "spain", "italy", "greece"}
+    OECD = {"us": "USA", "canada": "CAN", "mexico": "MEX", "brazil": "BRA", "chile": "CHL", "uk": "GBR",
+            "denmark": "DNK", "norway": "NOR", "sweden": "SWE", "poland": "POL", "switzerland": "CHE",
+            "turkey": "TUR", "china": "CHN", "japan": "JPN", "korea": "KOR", "indonesia": "IDN", "india": "IND"}
+
+    def panels(self):
+        return {panel.section: panel for panel in PANELS if panel.title == "Pengemængde"}
+
+    def test_every_country_with_a_live_source_has_a_panel(self):
+        self.assertEqual(set(self.panels()), self.EURO | set(self.OECD) | {"malaysia"})
+        for panel in self.panels().values():
+            self.assertEqual((panel.id, panel.unit, panel.group), (f"{panel.section}_money", "% år/år", CORE_GROUP))
+
+    def test_euro_countries_show_the_euro_area(self):
+        for section in self.EURO:
+            self.assertEqual(self.panels()[section].series, (Ref("ea_m3", "Euroområdet"),), section)
+
+    def test_oecd_broad_money_as_growth(self):
+        for section, code in self.OECD.items():
+            (series,) = self.panels()[section].series
+            self.assertEqual((series.key, series.source, series.query, series.transform, series.max_age_days),
+                             (f"{section}_money", "oecd", f"MONAGG/MABM/{code}", "yoy", 150), section)
+
+    def test_malaysia_comes_from_the_imf(self):
+        (series,) = self.panels()["malaysia"].series
+        self.assertEqual((series.source, series.query, series.transform, series.max_age_days),
+                         ("imf_money", "MYS", "yoy", 200))
+
+
 class CorePanelsTest(unittest.TestCase):
     def country_panels(self):
         for section in SECTIONS:

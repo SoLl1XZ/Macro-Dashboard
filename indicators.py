@@ -80,7 +80,8 @@ SECTIONS: list[Section] = [
 CORE_GROUP = "Kernetal"
 CORE_TITLES = ("Styringsrente", "Statsrenter", "Rentekurve", "Inflation", "Ledighed",
                "BNP-vækst (kvartal)", "BNP-vækst inkl. IMF-prognose", "Valuta",
-               "Forbruger- og erhvervstillid", "Statsgæld", "Betalingsbalance", "Produktivitet")
+               "Forbruger- og erhvervstillid", "Statsgæld", "Betalingsbalance", "Produktivitet",
+               "Pengemængde")
 
 
 def extras_group(country: str) -> str:
@@ -1651,3 +1652,46 @@ def add_productivity_panels() -> None:
 
 
 add_productivity_panels()
+
+
+# Broad money as each country defines it (M2 in the US and China, M3 in Japan, M4 in the UK...),
+# from OECD's monetary aggregates; checked 2026-12-18. Canada and Korea run a month behind.
+MONEY_SUPPLY_CODES = {
+    "us": "USA", "canada": "CAN", "mexico": "MEX", "brazil": "BRA", "chile": "CHL", "uk": "GBR",
+    "denmark": "DNK", "norway": "NOR", "sweden": "SWE", "poland": "POL", "switzerland": "CHE",
+    "turkey": "TUR", "china": "CHN", "japan": "JPN", "korea": "KOR", "indonesia": "IDN", "india": "IND",
+}
+# The euro countries share one money supply: they show the euro area's, like the ECB's rate.
+EURO_MONEY_SECTIONS = ("germany", "france", "portugal", "spain", "italy", "greece")
+# Argentina, Peru, Thailand and Vietnam have no live source (IMF's stopped 2023–2026), so no panel.
+
+MONEY_SUPPLY_TEXT = ("Vækst i den brede pengemængde, som landet selv måler den, sammenlignet med samme "
+                     "måned året før. Hurtig vækst kan varsle inflation, lav vækst stram kreditgivning.")
+
+
+def money_supply_panel(section: str) -> Panel:
+    title = next(s.title for s in SECTIONS if s.id == section)
+    key = f"{section}_money"
+    if section in EURO_MONEY_SECTIONS:
+        return Panel(key, section, "Pengemængde", "% år/år",
+                     f"{title} bruger euro og har derfor ingen egen pengemængde. Grafen viser euroområdets "
+                     "(M3 fra ECB), samme serie som under Europa.",
+                     (R("ea_m3", "Euroområdet"),), group=CORE_GROUP)
+    if section == "malaysia":
+        return Panel(key, section, "Pengemængde", "% år/år",
+                     MONEY_SUPPLY_TEXT + " Kilde: IMF, ca. fire måneder forsinket.",
+                     (S(key, "Pengemængde", "imf_money", "MYS", "yoy", max_age_days=200),), group=CORE_GROUP)
+    return Panel(key, section, "Pengemængde", "% år/år", MONEY_SUPPLY_TEXT + " Kilde: OECD.",
+                 (S(key, "Pengemængde", "oecd", f"MONAGG/MABM/{MONEY_SUPPLY_CODES[section]}", "yoy",
+                    max_age_days=150),), group=CORE_GROUP)
+
+
+def add_money_supply_panels() -> None:
+    """Put each country's money supply panel last among its core panels."""
+    for section in [*MONEY_SUPPLY_CODES, *EURO_MONEY_SECTIONS, "malaysia"]:
+        last_core = max(i for i, panel in enumerate(PANELS)
+                        if panel.section == section and panel.group == CORE_GROUP)
+        PANELS.insert(last_core + 1, money_supply_panel(section))
+
+
+add_money_supply_panels()

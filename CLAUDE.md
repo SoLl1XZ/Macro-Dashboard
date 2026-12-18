@@ -140,11 +140,15 @@ udgives. Lokalt kræver det Chrome (`CHROME=<sti> node tests/run_browser_stress.
   - DataMapper (`imf_weo`): årlige tal inkl. prognoser; BNP-vækst, gæld, betalingsbalance og ledighed (`LUR`)
   - SDMX CPI (`imf_cpi`)
   - kvartalsvist nationalregnskab (`imf_qnea`, real-BNP i niveau → `"yoy"`; kun Malaysia, se faldgruber)
+  - pengemængde (`imf_money`, `MFS_MA` `BM_MAI` i niveau → `"yoy"`; kun Malaysia, ca. 4 måneder forsinket)
 - OECD (`oecd`, forespørgsel `"DATAFLOW/MÅLING/LAND"`; skabeloner i `OECD_DATAFLOWS`):
   - `FINMARK`: renter `IRLT` / `IR3TIB` (enhed `PA`) og aktieindeks `SHARE` (enhed `IX`, se `FINMARK_UNITS`)
   - `CLI`: tillid `CCICP` / `BCICP`
   - `PRICES`: kerne-CPI `_TXCP01_NRG`
   - `QNA`: BNP-vækst år/år `GY` for Kina og Indien
+  - `MONAGG`: bred pengemængde `MABM` i lokal valuta, ikke sæsonkorrigeret (→ `"yoy"`). Hvert land bruger sit
+    eget mål (M2 i USA og Kina, M3 i Japan, M4 i UK). Kernepanelet "Pengemængde" (`add_money_supply_panels`);
+    eurolandene viser euroområdets M3 (`R("ea_m3")`). `max_age_days=150`: Canada og Korea er en måned bagud.
 - Eurostat for HICP, kerne-HICP, ledighed og BNP for DE, FR, DK, NO og SE (`geo=..`); ECB for valuta over for EUR
 - Danmarks Statistik (inkl. Nationalbankens tal) – `api.statbank.dk/v1`
 - FRED's IMF-råvarepriser (månedlige, fx `PALUMUSDM`, `PNGASJPUSDM`, `PIORECRUSDM`) og råvareindeks
@@ -226,6 +230,8 @@ udgives. Lokalt kræver det Chrome (`CHROME=<sti> node tests/run_browser_stress.
     afskaffede den i juli 2025 (BIS' serie stopper der). Månedlig ledighed for Sydamerika (kun årlig fra IMF).
   - IMF's kvartals-BNP passer med WEO for Brasilien, Argentina, Peru (2026-10-19), Mexico og Chile (2026-10-20).
   - Statsrenter for Tyrkiet (FRED's kopi findes ikke, 3-mdr.-renten stoppede 2008).
+  - Pengemængde for Argentina, Peru, Thailand og Vietnam (testet 2026-12-18): OECD har dem ikke, og IMF's
+    `MFS_MA` stopper 2026-01, 2023-06 og 2025-05 (Vietnam intet). FRED's OECD-kopier (`MABMM301`) stoppede 2023-11.
   - Schweiz' ledighed når Eurostat et kvartal ad gangen, 3–4 måneder forsinket (`max_age_days=200`).
   - Officielle kilder uden nøgle, der virker, men ikke er tilføjet (Eriks beslutning): Bank of Canada Valet (2 år, CPI-trim), Riksbank SWEA (2 år, SWESTR), SCB (KPIF), ONS og Bank Negara Malaysia.
 - **Menuen:**

@@ -87,6 +87,7 @@ const COMPARE_PARAMETERS = [
   { slug: "statsgaeld", title: "Statsgæld" },
   { slug: "betalingsbalance", title: "Betalingsbalance" },
   { slug: "produktivitet", title: "Produktivitet" },
+  { slug: "pengemaengde", title: "Pengemængde" },
 ];
 
 const DEFAULT_COMPARE = {
@@ -188,6 +189,8 @@ const SYNONYMS = {
   corn: ["majs"], soy: ["sojabonner"], soybeans: ["sojabonner"], rice: ["ris"], coffee: ["kaffe"],
   cocoa: ["kakao"], sugar: ["sukker"], commodities: ["ravarer"],
   currency: ["valuta"], fx: ["valuta"], exchange: ["valuta"], dollar: ["dollarindeks", "usd"],
+  money: ["pengemaengde"], m1: ["pengemaengde"], m2: ["pengemaengde"], m3: ["pengemaengde"],
+  m4: ["pengemaengde"], supply: ["pengemaengde"], liquidity: ["pengemaengde"],
   debt: ["gaeld"], deficit: ["budgetsaldo"], confidence: ["tillid"], sentiment: ["tillid"],
   exports: ["eksport"], housing: ["huspriser"], mortgage: ["realkredit", "boligrente"],
   stocks: ["aktier"], equities: ["aktier"], shares: ["aktier"], aktieindeks: ["aktier"], bors: ["aktier"],
