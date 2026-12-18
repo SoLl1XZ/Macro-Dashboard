@@ -149,6 +149,8 @@ udgives. Lokalt kræver det Chrome (`CHROME=<sti> node tests/run_browser_stress.
   - `MONAGG`: bred pengemængde `MABM` i lokal valuta, ikke sæsonkorrigeret (→ `"yoy"`). Hvert land bruger sit
     eget mål (M2 i USA og Kina, M3 i Japan, M4 i UK). Kernepanelet "Pengemængde" (`add_money_supply_panels`);
     eurolandene viser euroområdets M3 (`R("ea_m3")`). `max_age_days=150`: Canada og Korea er en måned bagud.
+    Regionsoversigterne har panelet med de lande, der har data; Europa viser eurolandene som én linje
+    ("Euroområdet") og udelader Tyrkiet (~30 % vækst), ligesom inflationsgrafen.
 - Eurostat for HICP, kerne-HICP, ledighed og BNP for DE, FR, DK, NO og SE (`geo=..`); ECB for valuta over for EUR
 - Danmarks Statistik (inkl. Nationalbankens tal) – `api.statbank.dk/v1`
 - FRED's IMF-råvarepriser (månedlige, fx `PALUMUSDM`, `PNGASJPUSDM`, `PIORECRUSDM`) og råvareindeks
